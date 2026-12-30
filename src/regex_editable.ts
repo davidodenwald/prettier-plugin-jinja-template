@@ -33,10 +33,10 @@ export default regex`
 		(?<htmlComment><!--\g<EVERYTHING>-->\s*)
 		|
 		# Script Block
-		(?<scriptBlock>(?<=<script\g<EVERYTHING>>)\g<EVERYTHING><\/script>\s*)
+		(?<scriptBlock>(?<=<script\g<TAGATTRS>>)\g<EVERYTHING><\/script>\s*)
 		|
 		# Style Block
-		(?<styleBlock>(?<=<style\g<EVERYTHING>>)\g<EVERYTHING><\/style>\s*)
+		(?<styleBlock>(?<=<style\g<TAGATTRS>>)\g<EVERYTHING><\/style>\s*)
 	)
 
 	(?(DEFINE)
@@ -44,5 +44,6 @@ export default regex`
 		(?<ALLSYMBOLS>		[\s\S])
 		(?<DELIMITER>			[\-+])
 		(?<ESCAPEQUOTES>	'[^']*'|"[^"]*")
+		(?<TAGATTRS>			(?:[^>"']|"[^"]*"|'[^']*')*)
 	)
 `;

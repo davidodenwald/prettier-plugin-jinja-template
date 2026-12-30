@@ -1,0 +1,29 @@
+<head>
+  {% if data['assets_source'] == 'vite' %}
+  <script type="module" src="//localhost:5173/@vite/client"></script>
+
+  {% for css_info in data['assets']['css'] if css_info['dev_path'] %}
+    <link href="//localhost:5173/{{ css_info['dev_path'] }}" rel="stylesheet" />
+  {% endfor %}
+
+  {% for js_info in data['assets']['js_with_side_effects'] %}
+    <script
+      type="module"
+      src="//localhost:5173/{{ js_info['dev_path'] }}"
+      data-component-type="{{ js_info['component_type'] }}"
+    ></script>
+  {% endfor %}
+</head>
+<style data-query="a > b">
+  .foo {
+    color: red;
+  }
+</style>
+{% for x in y %}
+<div class="x"></div>
+{% endfor %}
+<style>
+  .bar {
+    color: blue;
+  }
+</style>
