@@ -26,13 +26,19 @@ export const parse: Parser<Node>["parse"] = (text) => {
 	};
 
 	const generatePlaceholder = placeholderGenerator(text);
+	const globalRegex = new RegExp(regex.source, `${regex.flags}g`);
 
-	let match;
 	let i = 0;
-	while ((match = root.content.slice(i).match(regex)) !== null) {
+	while (true) {
+		globalRegex.lastIndex = i;
+		const match = globalRegex.exec(root.content);
+		if (match === null) {
+			break;
+		}
 		if (!match.groups || match.index === undefined) {
 			continue;
 		}
+		let matchIndex = match.index;
 		const matchLength = match[0].length;
 
 		// skip script and style blocks
@@ -41,7 +47,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 			match.groups.styleBlock ||
 			match.groups.htmlComment
 		) {
-			i += match.index + matchLength;
+			i = matchIndex + matchLength;
 			continue;
 		}
 
@@ -57,12 +63,12 @@ export const parse: Parser<Node>["parse"] = (text) => {
 		const placeholder = generatePlaceholder();
 
 		const emptyLinesBetween = root.content
-			.slice(i, i + match.index)
+			.slice(i, matchIndex)
 			.match(/^\s+$/) || [""];
 		let preNewLines = emptyLinesBetween.length
 			? emptyLinesBetween[0].split("\n").length - 1
 			: 0;
-		if (i === 0 && root.content.slice(0, match.index).trim() === "") {
+		if (i === 0 && root.content.slice(0, matchIndex).trim() === "") {
 			// If the match is on the first line of the file
 			preNewLines = 1;
 		}
@@ -71,7 +77,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 			id: placeholder,
 			preNewLines,
 			originalText: matchText,
-			index: match.index + i,
+			index: matchIndex,
 			length: matchText.length,
 			nodes: root.nodes,
 		};
@@ -80,7 +86,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 			root.content = replaceAt(
 				root.content,
 				placeholder,
-				match.index + i,
+				matchIndex,
 				matchLength,
 			);
 			root.nodes[node.id] = {
@@ -89,7 +95,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 				content: comment || ignoreBlock,
 			};
 
-			i += match.index + placeholder.length;
+			i = matchIndex + placeholder.length;
 		}
 
 		if (expression != undefined) {
@@ -101,7 +107,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 			root.content = replaceAt(
 				root.content,
 				placeholder,
-				match.index + i,
+				matchIndex,
 				matchLength,
 			);
 			root.nodes[node.id] = {
@@ -111,7 +117,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 				delimiter,
 			};
 
-			i += match.index + placeholder.length;
+			i = matchIndex + placeholder.length;
 		}
 
 		if (statement != undefined) {
@@ -139,7 +145,9 @@ export const parse: Parser<Node>["parse"] = (text) => {
 							start.index,
 							start.length,
 						);
-						i += start.id.length - start.length;
+						const diff = start.id.length - start.length;
+						i += diff;
+						matchIndex += diff;
 
 						start = undefined;
 						continue;
@@ -148,7 +156,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 
 				const end: StatementNode = {
 					...node,
-					index: match.index + i,
+					index: matchIndex,
 					type: "statement",
 					content: statement,
 					keyword,
@@ -185,7 +193,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 					originalText.length,
 				);
 
-				i += match.index + block.id.length + end.length - originalText.length;
+				i = matchIndex + block.id.length + end.length - originalText.length;
 			} else {
 				root.nodes[node.id] = {
 					...node,
@@ -196,7 +204,7 @@ export const parse: Parser<Node>["parse"] = (text) => {
 				};
 				statementStack.push(root.nodes[placeholder] as StatementNode);
 
-				i += match.index + matchLength;
+				i = matchIndex + matchLength;
 			}
 		}
 	}
