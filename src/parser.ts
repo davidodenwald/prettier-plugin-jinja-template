@@ -59,9 +59,13 @@ export const parse: Parser<Node>["parse"] = (text) => {
 		const emptyLinesBetween = root.content
 			.slice(i, i + match.index)
 			.match(/^\s+$/) || [""];
-		const preNewLines = emptyLinesBetween.length
+		let preNewLines = emptyLinesBetween.length
 			? emptyLinesBetween[0].split("\n").length - 1
 			: 0;
+		if (i === 0 && root.content.slice(0, match.index).trim() === "") {
+			// If the match is on the first line of the file
+			preNewLines = 1;
+		}
 
 		const node = {
 			id: placeholder,
